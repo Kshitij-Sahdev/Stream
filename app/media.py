@@ -131,9 +131,10 @@ def transcode_to_hls(
         playlist_path = r_dir / "index.m3u8"
         segment_pattern = r_dir / "seg_%03d.ts"
 
-        # Scale filter maintaining aspect ratio and ensuring even dimensions
+        # Scale filter: cap to target dimensions, preserve aspect ratio, ensure even dimensions
         vf_filter = (
-            f"scale='min({r['max_width']},iw)':min'({target_height},ih)':force_original_aspect_ratio=decrease,"
+            f"scale='min({r['max_width']},iw)':'min({target_height},ih)':"
+            f"force_original_aspect_ratio=decrease,"
             f"scale=trunc(iw/2)*2:trunc(ih/2)*2"
         )
 

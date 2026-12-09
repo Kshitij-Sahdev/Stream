@@ -1,0 +1,424 @@
+{
+  "verified_at": "2026-12-07 22:59:20",
+  "api_tests": [
+    {
+      "test_id": "API-01",
+      "name": "Health Endpoint GET /api/health",
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200,
+      "latency_ms": 38.65,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:00 GMT",
+        "server": "uvicorn",
+        "content-length": "104",
+        "content-type": "application/json"
+      },
+      "body_preview": "{\"status\":\"healthy\",\"database\":\"connected\",\"ffmpeg\":\"available\",\"ffprobe\":\"available\",\"version\":\"1.0.0\"}"
+    },
+    {
+      "test_id": "API-02",
+      "name": "List Videos GET /api/videos",
+      "method": "GET",
+      "path": "/api/videos",
+      "status": 200,
+      "latency_ms": 2.77,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:00 GMT",
+        "server": "uvicorn",
+        "content-length": "461",
+        "content-type": "application/json"
+      },
+      "body_preview": "[{\"id\":\"326bac9b3be44ea09ba63a832e99eeab\",\"title\":\"Test Pattern 720p\",\"original_filename\":\"sample_720p.mp4\",\"file_size\":2097802,\"duration_seconds\":6.0,\"width\":1280,\"height\":720,\"status\":\"READY\",\"created_at\":\"2026-10-19 16:18:32\"},{\"id\":\"12b2bde235cb4b7281d875d400f65f9d\",\"title\":\"Sample 360p Test Video\",\"original_filename\":\"sample_360p.mp4\",\"file_size\":79904,\"duration_seconds\":5.0,\"width\":640,\"heig"
+    },
+    {
+      "test_id": "API-03",
+      "name": "Video Detail GET /api/videos/{id}",
+      "method": "GET",
+      "path": "/api/videos/326bac9b3be44ea09ba63a832e99eeab",
+      "status": 200,
+      "latency_ms": 21.68,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:00 GMT",
+        "server": "uvicorn",
+        "content-length": "778",
+        "content-type": "application/json"
+      },
+      "body_preview": "{\"id\":\"326bac9b3be44ea09ba63a832e99eeab\",\"title\":\"Test Pattern 720p\",\"original_filename\":\"sample_720p.mp4\",\"file_size\":2097802,\"duration_seconds\":6.0,\"width\":1280,\"height\":720,\"video_codec\":\"h264\",\"audio_codec\":\"aac\",\"status\":\"READY\",\"created_at\":\"2026-10-19 16:18:32\",\"updated_at\":\"2026-10-19 16:18:32\",\"renditions\":[{\"name\":\"360p\",\"width\":640,\"height\":360,\"bitrate\":896000,\"playlist_path\":\"360p/ind"
+    },
+    {
+      "test_id": "API-04",
+      "name": "Non-existent Video GET /api/videos/missing",
+      "method": "GET",
+      "path": "/api/videos/nonexistent_video_999",
+      "status": 404,
+      "latency_ms": 2.14,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:00 GMT",
+        "server": "uvicorn",
+        "content-length": "28",
+        "content-type": "application/json"
+      },
+      "body_preview": "{\"detail\":\"Video not found\"}"
+    },
+    {
+      "test_id": "API-05",
+      "name": "Invalid Extension POST /api/videos (.txt)",
+      "method": "POST",
+      "path": "/api/videos",
+      "status": 400,
+      "latency_ms": 11.87,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:00 GMT",
+        "server": "uvicorn",
+        "content-length": "93",
+        "content-type": "application/json"
+      },
+      "body_preview": "{\"detail\":\"Unsupported file format '.txt'. Supported formats: avi, m4v, mkv, mov, mp4, webm\"}"
+    },
+    {
+      "test_id": "API-06",
+      "name": "Empty File POST /api/videos (0 bytes)",
+      "method": "POST",
+      "path": "/api/videos",
+      "status": 400,
+      "latency_ms": 15.61,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:00 GMT",
+        "server": "uvicorn",
+        "content-length": "46",
+        "content-type": "application/json"
+      },
+      "body_preview": "{\"detail\":\"Uploaded file is empty (0 bytes).\"}"
+    },
+    {
+      "test_id": "API-07",
+      "name": "Valid Video Upload POST /api/videos (sample_360p.mp4)",
+      "method": "POST",
+      "path": "/api/videos",
+      "status": 201,
+      "latency_ms": 34.08,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:00 GMT",
+        "server": "uvicorn",
+        "content-length": "162",
+        "content-type": "application/json"
+      },
+      "body_preview": "{\"video_id\":\"1e3b18cf623e4888a70f169c8d1787d1\",\"job_id\":\"ab316ceec31d4ff99e4bb71fb4f1497d\",\"title\":\"QA Automated 360p Upload\",\"status\":\"QUEUED\",\"file_size\":79904}"
+    },
+    {
+      "test_id": "API-08",
+      "name": "Job Transcode Completion Poll GET /api/jobs/{job_id}",
+      "method": "GET",
+      "path": "/api/jobs/ab316ceec31d4ff99e4bb71fb4f1497d",
+      "status": 200,
+      "polls": 3,
+      "job_status": "READY",
+      "encoding_duration_seconds": 0.31,
+      "total_output_size": 118929
+    },
+    {
+      "test_id": "API-09",
+      "name": "HLS Master Playlist GET /stream/{id}/master.m3u8",
+      "method": "GET",
+      "path": "/stream/1e3b18cf623e4888a70f169c8d1787d1/master.m3u8",
+      "status": 200,
+      "latency_ms": 10.37,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "cache-control": "no-cache, no-store, must-revalidate",
+        "access-control-allow-origin": "*",
+        "content-type": "application/vnd.apple.mpegurl",
+        "accept-ranges": "bytes",
+        "content-length": "130",
+        "last-modified": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "etag": "\"e1fd4e6382e85fb72ff9b3f8ee067920\""
+      },
+      "body_preview": "#EXTM3U\r\n#EXT-X-VERSION:3\r\n#EXT-X-STREAM-INF:BANDWIDTH=896000,RESOLUTION=640x360,CODECS=\"avc1.4d401f,mp4a.40.2\"\r\n360p/index.m3u8\r\n"
+    },
+    {
+      "test_id": "API-10",
+      "name": "HLS Media Segment GET /stream/{id}/360p/seg_000.ts",
+      "method": "GET",
+      "path": "/stream/1e3b18cf623e4888a70f169c8d1787d1/360p/seg_000.ts",
+      "status": 200,
+      "latency_ms": 3.11,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "cache-control": "public, max-age=86400, immutable",
+        "access-control-allow-origin": "*",
+        "content-type": "video/MP2T",
+        "accept-ranges": "bytes",
+        "content-length": "90616",
+        "last-modified": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "etag": "\"ff176147549c8ee00b7a87857ea34d07\""
+      },
+      "body_preview": "<binary 90616 bytes>"
+    },
+    {
+      "test_id": "API-11",
+      "name": "Invalid Video ID Format GET /stream/bad!id/master.m3u8",
+      "method": "GET",
+      "path": "/stream/bad!id/master.m3u8",
+      "status": 400,
+      "latency_ms": 1.01,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "content-length": "36",
+        "content-type": "application/json"
+      },
+      "body_preview": "{\"detail\":\"Invalid video ID format\"}"
+    },
+    {
+      "test_id": "API-12",
+      "name": "Path Traversal Defense GET /stream/{id}/..%2F..%2Fstream.db",
+      "method": "GET",
+      "path": "/stream/326bac9b3be44ea09ba63a832e99eeab/..%2F..%2Fstream.db",
+      "status": 403,
+      "latency_ms": 2.15,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "content-length": "55",
+        "content-type": "application/json"
+      },
+      "body_preview": "{\"detail\":\"Access forbidden: Path traversal detected.\"}"
+    },
+    {
+      "test_id": "API-13",
+      "name": "Corrupt MP4 Upload POST /api/videos",
+      "method": "POST",
+      "path": "/api/videos",
+      "status": 201,
+      "latency_ms": 7.36,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "content-length": "157",
+        "content-type": "application/json"
+      },
+      "body_preview": "{\"video_id\":\"ae42c4c45ad94ab4bd604c3f1caeb771\",\"job_id\":\"af471967e13d425c91f5eec56bcc2b25\",\"title\":\"Corrupt Probe QA Test\",\"status\":\"QUEUED\",\"file_size\":168}"
+    },
+    {
+      "test_id": "API-14",
+      "name": "Failed Job Diagnostics GET /api/jobs/{corrupt_job_id}",
+      "method": "GET",
+      "path": "/api/jobs/af471967e13d425c91f5eec56bcc2b25",
+      "status": 200,
+      "job_status": "FAILED",
+      "error_summary": "FFprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0000022d7b91ff80] moov atom not found\nX:\\progaming\\Stream\\data\\originals\\ae42c4c45ad94ab4bd604c3f1caeb771.mp4: Invalid data found when processing input"
+    },
+    {
+      "test_id": "API-15",
+      "name": "Unready Stream Guard GET /stream/{failed_id}/master.m3u8",
+      "method": "GET",
+      "path": "/stream/ae42c4c45ad94ab4bd604c3f1caeb771/master.m3u8",
+      "status": 409,
+      "latency_ms": 1.93,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "content-length": "59",
+        "content-type": "application/json"
+      },
+      "body_preview": "{\"detail\":\"Video stream not ready. Current status: FAILED\"}"
+    },
+    {
+      "test_id": "API-16",
+      "name": "HTML Page GET /",
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "latency_ms": 24.43,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "content-length": "5118",
+        "content-type": "text/html; charset=utf-8"
+      },
+      "body_preview": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, viewport-fit=cover\">\n  <meta name=\"theme-color\" content=\"#09090b\">\n  <meta name=\"description\" content=\"STREAM \u2014 Self-Hosted Adaptive HLS Video Platform\">\n  <title>Library \u2014 STREAM</title>\n  <link rel=\"stylesheet\" href=\"/static/css/style.css?v=20261019\">\n  \n</head"
+    },
+    {
+      "test_id": "API-17",
+      "name": "HTML Page GET /upload",
+      "method": "GET",
+      "path": "/upload",
+      "status": 200,
+      "latency_ms": 11.33,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "content-length": "9283",
+        "content-type": "text/html; charset=utf-8"
+      },
+      "body_preview": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, viewport-fit=cover\">\n  <meta name=\"theme-color\" content=\"#09090b\">\n  <meta name=\"description\" content=\"STREAM \u2014 Self-Hosted Adaptive HLS Video Platform\">\n  <title>Upload Video \u2014 STREAM</title>\n  <link rel=\"stylesheet\" href=\"/static/css/style.css?v=20261019\">\n  \n<"
+    },
+    {
+      "test_id": "API-18",
+      "name": "HTML Page GET /jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "latency_ms": 2.56,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "content-length": "6054",
+        "content-type": "text/html; charset=utf-8"
+      },
+      "body_preview": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, viewport-fit=cover\">\n  <meta name=\"theme-color\" content=\"#09090b\">\n  <meta name=\"description\" content=\"STREAM \u2014 Self-Hosted Adaptive HLS Video Platform\">\n  <title>Monitor \u2014 STREAM</title>\n  <link rel=\"stylesheet\" href=\"/static/css/style.css?v=20261019\">\n  \n</head"
+    },
+    {
+      "test_id": "API-19",
+      "name": "Static CSS GET /static/css/style.css",
+      "method": "GET",
+      "path": "/static/css/style.css",
+      "status": 200,
+      "latency_ms": 56.5,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "content-type": "text/css; charset=utf-8",
+        "accept-ranges": "bytes",
+        "content-length": "27575",
+        "last-modified": "Mon, 19 Oct 2026 16:57:28 GMT",
+        "etag": "\"ce98eed4893d0033a2ac2b30d900f86c\""
+      },
+      "body_preview": "/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n   STREAM \u2014 Stealth Industrial Studio Design System\n   Aesthetic: Matte Carbon, Recessed Hardware Bezels, Muted Tungsten\n   Palette: Deep Pitch Carbon (#09090b), Graphite (#121215), Warm White (#e4e4e7)\n   Typography: Space Grotesk (Headers) \u00b7 Plus Jakarta Sans (UI) \u00b7 JetBrains Mono (Tech)\n   \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "test_id": "API-20",
+      "name": "Vendored HLS.js GET /static/js/vendor/hls.min.js",
+      "method": "GET",
+      "path": "/static/js/vendor/hls.min.js",
+      "status": 200,
+      "latency_ms": 287.9,
+      "headers": {
+        "date": "Mon, 07 Dec 2026 17:29:01 GMT",
+        "server": "uvicorn",
+        "content-type": "text/javascript; charset=utf-8",
+        "accept-ranges": "bytes",
+        "content-length": "413952",
+        "last-modified": "Mon, 19 Oct 2026 11:40:23 GMT",
+        "etag": "\"3331741a5a5062e905ce8be279ba646e\""
+      },
+      "body_preview": "!function t(e){var r,i;r=this,i=function(){\"use strict\";function r(t,e){var r=Object.keys(t);if(Object.getOwnPropertySymbols){var i=Object.getOwnPropertySymbols(t);e&&(i=i.filter((function(e){return Object.getOwnPropertyDescriptor(t,e).enumerable}))),r.push.apply(r,i)}return r}function i(t){for(var e=1;e<arguments.length;e++){var i=null!=arguments[e]?arguments[e]:{};e%2?r(Object(i),!0).forEach((fu"
+    }
+  ],
+  "ui_tests": [
+    {
+      "test_id": "UI-01",
+      "name": "Library Page Rendering (/)",
+      "count_chip": "4",
+      "rendered_cards": 4,
+      "screenshot": "01_library_desktop.png"
+    },
+    {
+      "test_id": "UI-02",
+      "name": "Library Live Search Filter",
+      "query": "720p",
+      "filtered_cards": 1,
+      "screenshot": "02_library_search_filter.png"
+    },
+    {
+      "test_id": "UI-03",
+      "name": "Upload Form File Selection & Validation",
+      "selected_file": "sample_360p.mp4",
+      "selected_size": "78.0 KB",
+      "screenshots": [
+        "03_upload_default.png",
+        "04_upload_selected.png"
+      ]
+    },
+    {
+      "test_id": "UI-04",
+      "name": "End-to-End Browser Upload & Job Completion Polling",
+      "badge_status": "READY",
+      "completion_ms": 2030.1,
+      "watch_href": "/watch/32b25c12244848de956590e4a2115c86",
+      "screenshot": "05_upload_complete_ready.png"
+    },
+    {
+      "test_id": "UI-05",
+      "name": "Watch Page HLS.js Playback & Telemetry HUD",
+      "engine": "HLS.js",
+      "resolution_metric": "640\u00d7360",
+      "bitrate_metric": "896 kbps",
+      "quality_options": [
+        "Auto",
+        "360p (896 kbps)",
+        "480p (1.5 Mbps)",
+        "720p (2.9 Mbps)"
+      ],
+      "rendition_chips": 3,
+      "screenshot": "06_watch_player_720p.png"
+    },
+    {
+      "test_id": "UI-06",
+      "name": "Manual Quality Switching (480p)",
+      "resolution_metric": "852\u00d7480",
+      "bitrate_metric": "1.5 Mbps",
+      "screenshot": "07_watch_manual_quality.png"
+    },
+    {
+      "test_id": "UI-07",
+      "name": "Monitor Queue & Diagnostic Modal (/jobs)",
+      "health_text": "FFmpeg OK \u00b7 DB OK",
+      "job_rows": 5,
+      "modal_error_summary": "FFprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0000022d7b91ff80] moov atom not found X:\\progaming\\Stream\\data\\originals\\ae42c4c45ad94ab4bd604c3f1caeb771.mp4: Invalid data found when processing input",
+      "screenshots": [
+        "08_monitor_jobs.png",
+        "09_monitor_diagnostic_modal.png"
+      ]
+    },
+    {
+      "test_id": "UI-08",
+      "name": "Responsive Mobile Viewport Rendering (390x844)",
+      "checks": [
+        {
+          "path": "/",
+          "horizontal_overflow": true,
+          "screenshot": "10_mobile_library.png"
+        },
+        {
+          "path": "/upload",
+          "horizontal_overflow": true,
+          "screenshot": "11_mobile_upload.png"
+        },
+        {
+          "path": "/watch/326bac9b3be44ea09ba63a832e99eeab",
+          "horizontal_overflow": true,
+          "screenshot": "12_mobile_watch.png"
+        },
+        {
+          "path": "/jobs",
+          "horizontal_overflow": true,
+          "screenshot": "13_mobile_jobs.png"
+        }
+      ]
+    }
+  ],
+  "cleanup_tests": [
+    {
+      "video_id": "1e3b18cf623e4888a70f169c8d1787d1",
+      "delete_status": 200,
+      "latency_ms": 7.34
+    },
+    {
+      "video_id": "ae42c4c45ad94ab4bd604c3f1caeb771",
+      "delete_status": 200,
+      "latency_ms": 7.33
+    },
+    {
+      "video_id": "32b25c12244848de956590e4a2115c86",
+      "delete_status": 200,
+      "latency_ms": 6.83
+    }
+  ],
+  "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

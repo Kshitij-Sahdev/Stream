@@ -4,60 +4,58 @@ document.addEventListener("DOMContentLoaded", () => {
   const loading = document.getElementById("jobs-loading");
   const empty = document.getElementById("jobs-empty");
   const btnRefresh = document.getElementById("btn-manual-refresh");
-  const refreshIndicator = document.getElementById("refresh-indicator");
+  const refreshLabel = document.getElementById("refresh-indicator");
   const healthDot = document.getElementById("health-dot");
   const healthText = document.getElementById("health-text");
 
-  // Modal elements
   const modal = document.getElementById("diagnostic-modal");
-  const modalErrorSummary = document.getElementById("modal-error-summary");
-  const modalDiagLog = document.getElementById("modal-diagnostic-log");
-  const btnCloseModal = document.getElementById("btn-close-modal");
-  const btnModalDone = document.getElementById("btn-modal-done");
+  const modalError = document.getElementById("modal-error-summary");
+  const modalLog = document.getElementById("modal-diagnostic-log");
+  const btnClose = document.getElementById("btn-close-modal");
+  const btnDone = document.getElementById("btn-modal-done");
 
-  let pollInterval = null;
+  let timer = null;
 
-  function formatBytes(bytes) {
-    if (!bytes) return "-";
-    const k = 1024;
-    const sizes = ["B", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+  function fmtBytes(b) {
+    if (!b) return "—";
+    const u = ["B", "KB", "MB", "GB"];
+    const i = Math.floor(Math.log(b) / Math.log(1024));
+    return (b / Math.pow(1024, i)).toFixed(i > 0 ? 1 : 0) + " " + u[i];
   }
 
-  function formatDate(isoStr) {
-    if (!isoStr) return "-";
-    const d = new Date(isoStr);
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  function fmtTime(iso) {
+    if (!iso) return "—";
+    try {
+      return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    } catch (_) { return iso; }
   }
 
   async function checkHealth() {
     try {
       const res = await fetch("/api/health");
-      if (!res.ok) throw new Error("Degraded");
-      const data = await res.json();
-      if (data.status === "healthy") {
+      const d = await res.json();
+      if (d.status === "healthy") {
         healthDot.className = "health-dot healthy";
-        healthText.textContent = `FFmpeg: ${data.ffmpeg} | DB: ${data.database}`;
+        healthText.textContent = "FFmpeg OK · DB OK";
       } else {
         healthDot.className = "health-dot degraded";
-        healthText.textContent = `Status: ${data.status} (FFmpeg: ${data.ffmpeg})`;
+        healthText.textContent = d.status + " (FFmpeg: " + d.ffmpeg + ")";
       }
-    } catch (e) {
+    } catch (_) {
       healthDot.className = "health-dot degraded";
-      healthText.textContent = "Health: Unreachable";
+      healthText.textContent = "Unreachable";
     }
   }
 
   async function fetchJobs() {
     try {
       const res = await fetch("/api/jobs");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error("HTTP " + res.status);
       const jobs = await res.json();
 
       loading.classList.add("hidden");
 
-      if (jobs.length === 0) {
+      if (!jobs.length) {
         empty.classList.remove("hidden");
         table.classList.add("hidden");
         return;
@@ -69,71 +67,56 @@ document.addEventListener("DOMContentLoaded", () => {
 
       jobs.forEach((j) => {
         const tr = document.createElement("tr");
+        const dur = j.encoding_duration_seconds != null ? j.encoding_duration_seconds + "s" : "—";
+        const size = fmtBytes(j.total_output_size);
 
-        const encTimeStr = j.encoding_duration_seconds != null ? `${j.encoding_duration_seconds}s` : "-";
-        const sizeStr = formatBytes(j.total_output_size);
-        const stageStr = j.stage || "queued";
-
-        let actionsHtml = "";
+        let actionHTML;
         if (j.status === "READY") {
-          actionsHtml = `<a href="/watch/${j.video_id}" class="btn btn-primary btn-sm">Watch</a>`;
+          actionHTML = '<a href="/watch/' + j.video_id + '" class="btn btn-primary btn-sm">Watch</a>';
         } else if (j.status === "FAILED") {
-          actionsHtml = `<button class="btn btn-secondary btn-sm btn-diag" data-job='${JSON.stringify({
-            id: j.id,
-            error: j.error_summary,
-            diag: j.diagnostic_log,
-          })}'>Logs</button>`;
+          actionHTML = '<button class="btn btn-ghost btn-sm btn-diag">Logs</button>';
         } else {
-          actionsHtml = `<span class="badge badge-${j.status}">${j.progress}%</span>`;
+          actionHTML = '<span class="badge badge-' + j.status + '">' + (j.progress || 0) + '%</span>';
         }
 
-        tr.innerHTML = `
-          <td>
-            <strong>${j.id.substring(0, 8)}...</strong>
-            <br><small style="color:var(--text-muted)">Video: ${j.video_id.substring(0, 8)}...</small>
-          </td>
-          <td><span class="status-badge status-${j.status}">${j.status}</span></td>
-          <td><code>${stageStr}</code></td>
-          <td>${encTimeStr}</td>
-          <td>${sizeStr}</td>
-          <td>${formatDate(j.created_at)}</td>
-          <td>${actionsHtml}</td>
-        `;
+        tr.innerHTML =
+          '<td>' +
+            '<span class="cell-id">' + j.id.substring(0, 10) + '</span>' +
+            '<div class="cell-secondary">' + j.video_id.substring(0, 10) + '</div>' +
+          '</td>' +
+          '<td><span class="badge badge-' + j.status + '">' + j.status + '</span></td>' +
+          '<td><span class="code-tag">' + (j.stage || "—") + '</span></td>' +
+          '<td>' + dur + '</td>' +
+          '<td>' + size + '</td>' +
+          '<td>' + fmtTime(j.created_at) + '</td>' +
+          '<td>' + actionHTML + '</td>';
 
         const diagBtn = tr.querySelector(".btn-diag");
         if (diagBtn) {
           diagBtn.addEventListener("click", () => {
-            const jobData = JSON.parse(diagBtn.getAttribute("data-job"));
-            showDiagnosticModal(jobData);
+            openModal(j.error_summary, j.diagnostic_log);
           });
         }
 
         tbody.appendChild(tr);
       });
-    } catch (e) {
-      console.warn("Failed to fetch jobs:", e);
-    }
+    } catch (_) {}
   }
 
-  function showDiagnosticModal(data) {
-    modalErrorSummary.textContent = data.error || "No error summary recorded.";
-    modalDiagLog.textContent = data.diag || "No detailed diagnostic trace available.";
+  function openModal(error, log) {
+    modalError.textContent = error || "No summary available.";
+    modalLog.textContent = log || "No diagnostic trace.";
     modal.classList.remove("hidden");
   }
 
-  function closeModal() {
-    modal.classList.add("hidden");
-  }
-
-  btnCloseModal.addEventListener("click", closeModal);
-  btnModalDone.addEventListener("click", closeModal);
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) closeModal();
-  });
+  function closeModal() { modal.classList.add("hidden"); }
+  btnClose.addEventListener("click", closeModal);
+  btnDone.addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
 
   function startPolling() {
-    if (pollInterval) clearInterval(pollInterval);
-    pollInterval = setInterval(() => {
+    if (timer) clearInterval(timer);
+    timer = setInterval(() => {
       if (document.visibilityState === "visible") {
         fetchJobs();
         checkHealth();
@@ -142,19 +125,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("visibilitychange", () => {
+    refreshLabel.textContent = document.visibilityState === "visible" ? "auto" : "paused";
     if (document.visibilityState === "visible") {
-      refreshIndicator.textContent = "Auto-refresh: On";
       fetchJobs();
       checkHealth();
-    } else {
-      refreshIndicator.textContent = "Auto-refresh: Paused (tab hidden)";
     }
   });
 
-  btnRefresh.addEventListener("click", () => {
-    fetchJobs();
-    checkHealth();
-  });
+  btnRefresh.addEventListener("click", () => { fetchJobs(); checkHealth(); });
 
   checkHealth();
   fetchJobs();

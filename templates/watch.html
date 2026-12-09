@@ -1,71 +1,78 @@
 {% extends "base.html" %}
-
 {% block title %}{{ video.title }} — STREAM{% endblock %}
 
 {% block content %}
-<div class="watch-container">
-  <div class="watch-header">
-    <a href="/" class="back-link">&larr; Back to Library</a>
-  </div>
+<div class="watch-stage">
+  <a href="/" class="back-link">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="19" y1="12" x2="5" y2="12"/>
+      <polyline points="12 19 5 12 12 5"/>
+    </svg>
+    Library
+  </a>
 
-  <div class="player-wrapper">
-    <video
-      id="video-player"
-      class="video-player"
-      controls
-      playsinline
-      preload="auto"
-      data-video-id="{{ video.id }}"
-    >
-      <p>Your browser does not support HTML5 video streaming.</p>
+  <!-- Player Stage -->
+  <div class="cinema-frame">
+    <video id="video-player" class="video-player" controls playsinline preload="auto"
+           data-video-id="{{ video.id }}">
     </video>
-
-    <!-- Error overlay -->
     <div id="player-error" class="player-overlay hidden">
-      <div class="overlay-content">
-        <div class="overlay-icon">⚠️</div>
-        <h3 id="player-error-title">Playback Error</h3>
-        <p id="player-error-message">Unable to load the requested video stream.</p>
-        <button id="btn-player-retry" class="btn btn-secondary">Retry Playback</button>
-      </div>
+      <div style="font-size:1.8rem;margin-bottom:8px;">⚠️</div>
+      <h3 id="player-error-title" style="font-family:var(--font-display);font-size:1.1rem;margin-bottom:6px;">Playback Error</h3>
+      <p id="player-error-message" style="color:var(--text-secondary);font-size:0.85rem;max-width:340px;">Unable to load video stream manifest.</p>
+      <button id="btn-player-retry" class="btn btn-ghost btn-sm" style="margin-top:14px;">Retry</button>
     </div>
   </div>
 
-  <div class="player-controls-bar">
-    <div class="quality-selector-group">
-      <label for="quality-select">Quality:</label>
+  <!-- Telemetry HUD & Stream Controls -->
+  <div class="telemetry-deck">
+    <div class="quality-switch">
+      <label for="quality-select">Quality</label>
       <select id="quality-select" class="form-select" disabled>
         <option value="-1">Auto (ABR)</option>
       </select>
     </div>
-    <div class="player-metrics">
-      <span class="metric-badge" id="metric-resolution">Res: Detecting...</span>
-      <span class="metric-badge" id="metric-bitrate">Bitrate: -</span>
-      <span class="metric-badge" id="metric-engine">Engine: -</span>
+    <div class="hud-metrics">
+      <span class="metric" id="metric-resolution">—</span>
+      <span class="metric" id="metric-bitrate">—</span>
+      <span class="metric" id="metric-engine">—</span>
     </div>
   </div>
 
-  <div class="video-info-card card">
-    <div class="video-info-main">
-      <h1 class="video-title">{{ video.title }}</h1>
-      <div class="video-tags">
-        <span class="tag tag-status">{{ video.status }}</span>
-        {% if video.width and video.height %}
-        <span class="tag tag-resolution">{{ video.width }}x{{ video.height }}</span>
-        {% endif %}
-        {% if video.duration_seconds %}
-        <span class="tag tag-duration">{{ video.duration_seconds | round(1) }}s</span>
-        {% endif %}
-        {% if video.video_codec %}
-        <span class="tag tag-codec">{{ video.video_codec }}</span>
-        {% endif %}
-      </div>
+  <!-- Stream Metadata -->
+  <div class="watch-meta">
+    <h1 class="watch-title">{{ video.title }}</h1>
+    
+    <div class="watch-tags">
+      <span class="badge badge-{{ video.status }}">{{ video.status }}</span>
+      {% if video.width and video.height %}
+        <span class="tag">{{ video.width }}×{{ video.height }}</span>
+      {% endif %}
+      {% if video.duration_seconds %}
+        <span class="tag">{{ "%.1f"|format(video.duration_seconds) }}s</span>
+      {% endif %}
+      {% if video.video_codec %}
+        <span class="tag">{{ video.video_codec }}</span>
+      {% endif %}
+      {% if video.audio_codec %}
+        <span class="tag">{{ video.audio_codec }}</span>
+      {% endif %}
     </div>
 
+    <!-- Master Manifest URL Bar -->
+    <div class="stream-url-bar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <input type="text" id="master-manifest-url" readonly value="/stream/{{ video.id }}/master.m3u8">
+      <button id="btn-copy-manifest" class="btn btn-ghost btn-sm" title="Copy Master Playlist URL">
+        Copy .m3u8
+      </button>
+    </div>
+
+    <!-- Renditions Catalog -->
     <div class="renditions-section">
-      <h3>Available HLS Renditions</h3>
-      <div id="renditions-list" class="renditions-chips">
-        <span class="chip-loading">Loading rendition details...</span>
+      <h3>Available Renditions</h3>
+      <div id="renditions-list" class="renditions-list">
+        <div class="skeleton" style="width:100%;height:52px;"></div>
       </div>
     </div>
   </div>
@@ -74,5 +81,19 @@
 
 {% block scripts %}
 <script src="/static/js/vendor/hls.min.js"></script>
-<script src="/static/js/player.js"></script>
+<script src="/static/js/player.js?v=20261019"></script>
+<script>
+  const copyBtn = document.getElementById("btn-copy-manifest");
+  const urlInput = document.getElementById("master-manifest-url");
+  if (copyBtn && urlInput) {
+    urlInput.value = window.location.origin + urlInput.value;
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(urlInput.value);
+        copyBtn.textContent = "Copied";
+        setTimeout(() => { copyBtn.textContent = "Copy .m3u8"; }, 1500);
+      } catch (e) {}
+    });
+  }
+</script>
 {% endblock %}

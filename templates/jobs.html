@@ -1,49 +1,60 @@
 {% extends "base.html" %}
-
-{% block title %}Processing Monitor{% endblock %}
+{% block title %}Monitor — STREAM{% endblock %}
+{% block nav_jobs %}active{% endblock %}
 
 {% block content %}
-<div class="monitor-container">
-  <div class="monitor-header">
-    <div class="monitor-titles">
-      <h1 class="page-title">Processing Monitor</h1>
-      <p class="page-subtitle">Inspect real-time background transcoding jobs, FFmpeg health, and encoding metrics.</p>
+<div class="monitor-stage">
+  <section class="stage-header">
+    <div class="stage-title-wrap">
+      <h1>Processing Monitor</h1>
+      <p class="stage-subtitle">Transcoding queue and daemon status</p>
     </div>
-    <div class="monitor-health-badge" id="monitor-health">
+    
+    <div class="health-badge" id="monitor-health">
       <span class="health-dot" id="health-dot"></span>
-      <span id="health-text">Checking health...</span>
+      <span id="health-text">Checking…</span>
     </div>
-  </div>
+  </section>
 
-  <div class="card monitor-card">
+  <div class="card">
     <div class="monitor-toolbar">
-      <h2>Recent Transcoding Jobs</h2>
-      <div class="toolbar-actions">
-        <span class="refresh-indicator" id="refresh-indicator">Auto-refresh: On</span>
-        <button id="btn-manual-refresh" class="btn btn-secondary btn-sm">Refresh Now</button>
+      <h2>Recent Jobs</h2>
+      <div class="toolbar-right">
+        <span class="refresh-label" id="refresh-indicator">auto</span>
+        <button id="btn-manual-refresh" class="btn btn-ghost btn-sm">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
       </div>
     </div>
 
     <div id="jobs-loading" class="loading-state">
       <div class="spinner"></div>
-      <p>Fetching jobs...</p>
+      <span style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);">Loading jobs…</span>
     </div>
 
     <div id="jobs-empty" class="empty-state hidden">
-      <p>No transcoding jobs recorded yet.</p>
+      <div class="empty-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+      </div>
+      <h2>No jobs</h2>
+      <p>Upload a video to create a transcoding job.</p>
+      <a href="/upload" class="btn btn-primary">Upload Video</a>
     </div>
 
-    <div class="table-responsive">
+    <div class="table-wrap">
       <table id="jobs-table" class="data-table hidden">
         <thead>
           <tr>
-            <th>Job / Video</th>
+            <th>Job / Target</th>
             <th>Status</th>
             <th>Stage</th>
-            <th>Encode Duration</th>
-            <th>Output Size</th>
-            <th>Created At</th>
-            <th>Actions</th>
+            <th>Duration</th>
+            <th>Output</th>
+            <th>Created</th>
+            <th></th>
           </tr>
         </thead>
         <tbody id="jobs-tbody"></tbody>
@@ -51,25 +62,21 @@
     </div>
   </div>
 
-  <!-- Diagnostic Modal for Failure Logs -->
+  <!-- Diagnostic Modal -->
   <div id="diagnostic-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="modal-title">Job Diagnostics</h3>
-        <button id="btn-close-modal" class="btn-icon" aria-label="Close modal">&times;</button>
+        <button type="button" id="btn-close-modal" class="btn-icon" aria-label="Close modal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
-        <div class="diag-section">
-          <h4>Error Summary</h4>
-          <p id="modal-error-summary" class="error-text">-</p>
-        </div>
-        <div class="diag-section">
-          <h4>Subprocess Diagnostic Output</h4>
-          <pre id="modal-diagnostic-log" class="code-block"></pre>
-        </div>
+        <div id="modal-error-summary" style="font-weight:600;margin-bottom:10px;color:var(--status-fail);"></div>
+        <pre id="modal-diagnostic-log"></pre>
       </div>
-      <div class="modal-footer">
-        <button id="btn-modal-done" class="btn btn-secondary">Close</button>
+      <div style="padding:12px 20px;border-top:1px solid var(--border-subtle);display:flex;justify-content:flex-end;">
+        <button type="button" id="btn-modal-done" class="btn btn-ghost btn-sm">Close</button>
       </div>
     </div>
   </div>
@@ -77,5 +84,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/monitor.js"></script>
+<script src="/static/js/monitor.js?v=20261019"></script>
 {% endblock %}

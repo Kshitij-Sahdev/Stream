@@ -5,55 +5,45 @@ document.addEventListener("DOMContentLoaded", () => {
   const selectedFileInfo = document.getElementById("selected-file-info");
   const selectedFileName = document.getElementById("selected-file-name");
   const selectedFileSize = document.getElementById("selected-file-size");
-  const btnRemoveFile = document.getElementById("btn-remove-file");
+  const btnRemove = document.getElementById("btn-remove-file");
   const btnSubmit = document.getElementById("btn-submit-upload");
   const progressContainer = document.getElementById("upload-progress-container");
   const progressFill = document.getElementById("progress-bar-fill");
-  const progressPercentage = document.getElementById("progress-percentage");
-  const progressStageLabel = document.getElementById("progress-stage-label");
+  const progressPct = document.getElementById("progress-percentage");
+  const progressLabel = document.getElementById("progress-stage-label");
   const uploadError = document.getElementById("upload-error");
 
   const uploadCard = document.getElementById("upload-card");
-  const postUploadCard = document.getElementById("post-upload-card");
-  const postStatusBadge = document.getElementById("post-status-badge");
-  const postVideoTitle = document.getElementById("post-video-title");
-  const postStatusMessage = document.getElementById("post-status-message");
+  const postCard = document.getElementById("post-upload-card");
+  const postBadge = document.getElementById("post-status-badge");
+  const postTitle = document.getElementById("post-video-title");
+  const postMessage = document.getElementById("post-status-message");
   const postJobId = document.getElementById("post-job-id");
-  const postJobStage = document.getElementById("post-job-stage");
-  const linkToWatch = document.getElementById("link-to-watch");
+  const postStage = document.getElementById("post-job-stage");
+  const linkWatch = document.getElementById("link-to-watch");
 
   let selectedFile = null;
-  let jobPollInterval = null;
+  let jobPoll = null;
 
-  function formatBytes(bytes) {
-    if (!bytes) return "0 B";
-    const k = 1024;
-    const sizes = ["B", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+  const MAX_SIZE = 500 * 1024 * 1024;
+
+  function formatBytes(b) {
+    if (!b) return "0 B";
+    const u = ["B", "KB", "MB", "GB"];
+    const i = Math.floor(Math.log(b) / Math.log(1024));
+    return (b / Math.pow(1024, i)).toFixed(1) + " " + u[i];
   }
 
-  function showError(msg) {
-    uploadError.textContent = msg;
-    uploadError.classList.remove("hidden");
-  }
+  function showError(msg) { uploadError.textContent = msg; uploadError.classList.remove("hidden"); }
+  function hideError() { uploadError.classList.add("hidden"); }
 
-  function hideError() {
-    uploadError.classList.add("hidden");
-  }
-
-  function handleFileSelected(file) {
+  function selectFile(file) {
     hideError();
     if (!file) return;
-
-    // Check size limit: 500 MB
-    const maxSize = 500 * 1024 * 1024;
-    if (file.size > maxSize) {
-      showError(`File size (${formatBytes(file.size)}) exceeds the maximum allowed 500 MB limit.`);
-      resetFile();
+    if (file.size > MAX_SIZE) {
+      showError("File exceeds the 500 MB limit (" + formatBytes(file.size) + ").");
       return;
     }
-
     selectedFile = file;
     selectedFileName.textContent = file.name;
     selectedFileSize.textContent = formatBytes(file.size);
@@ -62,9 +52,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btnSubmit.disabled = false;
 
     const titleInput = document.getElementById("video-title");
-    if (!titleInput.value) {
-      titleInput.value = file.name.replace(/\.[^/.]+$/, "");
-    }
+    if (!titleInput.value) titleInput.value = file.name.replace(/\.[^/.]+$/, "");
   }
 
   function resetFile() {
@@ -76,37 +64,20 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   fileInput.addEventListener("change", (e) => {
-    if (e.target.files && e.target.files[0]) {
-      handleFileSelected(e.target.files[0]);
-    }
+    if (e.target.files && e.target.files[0]) selectFile(e.target.files[0]);
   });
+  btnRemove.addEventListener("click", resetFile);
 
-  btnRemoveFile.addEventListener("click", resetFile);
-
-  // Drag and drop handlers
-  ["dragenter", "dragover"].forEach((eventName) => {
-    dropZone.addEventListener(eventName, (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      dropZone.classList.add("dragover");
-    });
-  });
-
-  ["dragleave", "drop"].forEach((eventName) => {
-    dropZone.addEventListener(eventName, (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      dropZone.classList.remove("dragover");
-    });
-  });
-
+  ["dragenter", "dragover"].forEach((ev) =>
+    dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add("dragover"); })
+  );
+  ["dragleave", "drop"].forEach((ev) =>
+    dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove("dragover"); })
+  );
   dropZone.addEventListener("drop", (e) => {
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileSelected(e.dataTransfer.files[0]);
-    }
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) selectFile(e.dataTransfer.files[0]);
   });
 
-  // Form submission via XMLHttpRequest for progress reporting
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!selectedFile) return;
@@ -115,98 +86,96 @@ document.addEventListener("DOMContentLoaded", () => {
     btnSubmit.disabled = true;
     progressContainer.classList.remove("hidden");
     progressFill.style.width = "0%";
-    progressPercentage.textContent = "0%";
-    progressStageLabel.textContent = "Uploading video...";
+    progressPct.textContent = "0%";
+    progressLabel.textContent = "Uploading…";
 
-    const formData = new FormData();
-    formData.append("file", selectedFile);
-    const titleVal = document.getElementById("video-title").value.trim();
-    if (titleVal) {
-      formData.append("title", titleVal);
-    }
+    const fd = new FormData();
+    fd.append("file", selectedFile);
+    const t = document.getElementById("video-title").value.trim();
+    if (t) fd.append("title", t);
 
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/videos", true);
 
-    xhr.upload.onprogress = (evt) => {
-      if (evt.lengthComputable) {
-        const percent = Math.round((evt.loaded / evt.total) * 100);
-        progressFill.style.width = percent + "%";
-        progressPercentage.textContent = percent + "%";
-        if (percent === 100) {
-          progressStageLabel.textContent = "Server received upload. Initializing job...";
-        }
+    xhr.upload.onprogress = (ev) => {
+      if (!ev.lengthComputable) return;
+      const pct = Math.round((ev.loaded / ev.total) * 100);
+      progressFill.style.width = pct + "%";
+      progressPct.textContent = pct + "%";
+      if (pct >= 100) {
+        progressLabel.textContent = "Processing upload…";
+        progressFill.classList.add("indeterminate");
       }
     };
 
     xhr.onload = () => {
+      progressFill.classList.remove("indeterminate");
       if (xhr.status === 201) {
         try {
-          const resp = JSON.parse(xhr.responseText);
-          showPostUpload(resp);
-        } catch (err) {
-          showError("Unexpected server response format.");
+          const d = JSON.parse(xhr.responseText);
+          showPostUpload(d);
+        } catch (_) {
+          showError("Unexpected server response.");
           btnSubmit.disabled = false;
         }
       } else {
-        let errorDetail = `Upload failed with HTTP ${xhr.status}`;
-        try {
-          const errData = JSON.parse(xhr.responseText);
-          if (errData.detail) errorDetail = errData.detail;
-        } catch (_) {}
-        showError(errorDetail);
+        let msg = "Upload failed (HTTP " + xhr.status + ")";
+        try { msg = JSON.parse(xhr.responseText).detail || msg; } catch (_) {}
+        showError(msg);
         btnSubmit.disabled = false;
+        progressContainer.classList.add("hidden");
       }
     };
 
     xhr.onerror = () => {
-      showError("Network error occurred during upload. Please check your connection.");
+      progressFill.classList.remove("indeterminate");
+      showError("Network error during upload.");
       btnSubmit.disabled = false;
+      progressContainer.classList.add("hidden");
     };
 
-    xhr.send(formData);
+    xhr.send(fd);
   });
 
   function showPostUpload(data) {
     uploadCard.classList.add("hidden");
-    postUploadCard.classList.remove("hidden");
-
-    postVideoTitle.textContent = data.title;
-    postJobId.textContent = data.job_id;
-    postJobStage.textContent = "queued";
-    postStatusBadge.textContent = "QUEUED";
-    postStatusBadge.className = "status-badge status-QUEUED";
-
-    pollJobStatus(data.job_id, data.video_id);
+    postCard.classList.remove("hidden");
+    postTitle.textContent = data.title;
+    postJobId.textContent = data.job_id.substring(0, 12) + "…";
+    postStage.textContent = "queued";
+    setBadge("QUEUED");
+    pollJob(data.job_id, data.video_id);
   }
 
-  function pollJobStatus(jobId, videoId) {
-    if (jobPollInterval) clearInterval(jobPollInterval);
+  function setBadge(status) {
+    postBadge.textContent = status;
+    postBadge.className = "badge badge-" + status;
+  }
 
-    jobPollInterval = setInterval(async () => {
+  function pollJob(jobId, videoId) {
+    if (jobPoll) clearInterval(jobPoll);
+    jobPoll = setInterval(async () => {
       try {
-        const res = await fetch(`/api/jobs/${jobId}`);
+        const res = await fetch("/api/jobs/" + jobId);
         if (!res.ok) return;
-        const job = await res.json();
+        const j = await res.json();
 
-        postStatusBadge.textContent = job.status;
-        postStatusBadge.className = `status-badge status-${job.status}`;
-        postJobStage.textContent = job.stage || "processing";
+        setBadge(j.status);
+        postStage.textContent = j.stage || "—";
 
-        if (job.status === "READY") {
-          clearInterval(jobPollInterval);
-          postStatusMessage.textContent = `Transcoding complete! Video ready for multi-bitrate HLS streaming (took ${job.encoding_duration_seconds}s).`;
-          linkToWatch.href = `/watch/${videoId}`;
-          linkToWatch.classList.remove("hidden");
-        } else if (job.status === "FAILED") {
-          clearInterval(jobPollInterval);
-          postStatusMessage.textContent = `Transcoding failed: ${job.error_summary || "An unexpected error occurred."}`;
-        } else if (job.status === "PROCESSING") {
-          postStatusMessage.textContent = `FFmpeg is transcoding renditions (stage: ${job.stage})...`;
+        if (j.status === "READY") {
+          clearInterval(jobPoll);
+          postMessage.textContent =
+            "Transcoding complete (" + (j.encoding_duration_seconds || "?") + "s). Ready for HLS playback.";
+          linkWatch.href = "/watch/" + videoId;
+          linkWatch.classList.remove("hidden");
+        } else if (j.status === "FAILED") {
+          clearInterval(jobPoll);
+          postMessage.textContent = "Failed: " + (j.error_summary || "Unknown error");
+        } else if (j.status === "PROCESSING") {
+          postMessage.textContent = "FFmpeg transcoding in progress (stage: " + (j.stage || "encoding") + ")…";
         }
-      } catch (err) {
-        console.warn("Polling error:", err);
-      }
+      } catch (_) {}
     }, 2000);
   }
 });

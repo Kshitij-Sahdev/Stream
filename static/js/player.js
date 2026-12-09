@@ -1,156 +1,125 @@
 document.addEventListener("DOMContentLoaded", () => {
   const video = document.getElementById("video-player");
   const qualitySelect = document.getElementById("quality-select");
-  const metricResolution = document.getElementById("metric-resolution");
-  const metricBitrate = document.getElementById("metric-bitrate");
-  const metricEngine = document.getElementById("metric-engine");
-  const playerError = document.getElementById("player-error");
-  const playerErrorMessage = document.getElementById("player-error-message");
+  const metricRes = document.getElementById("metric-resolution");
+  const metricBr = document.getElementById("metric-bitrate");
+  const metricEng = document.getElementById("metric-engine");
+  const errorOverlay = document.getElementById("player-error");
+  const errorMsg = document.getElementById("player-error-message");
   const btnRetry = document.getElementById("btn-player-retry");
   const renditionsList = document.getElementById("renditions-list");
 
   if (!video) return;
 
-  const videoId = video.getAttribute("data-video-id");
-  const playlistUrl = `/stream/${videoId}/master.m3u8`;
+  const videoId = video.dataset.videoId;
+  const hlsUrl = "/stream/" + videoId + "/master.m3u8";
+  let hls = null;
 
-  let hlsInstance = null;
-
-  function showPlayerError(msg) {
-    playerErrorMessage.textContent = msg;
-    playerError.classList.remove("hidden");
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorOverlay.classList.remove("hidden");
   }
+  function hideError() { errorOverlay.classList.add("hidden"); }
 
-  function hidePlayerError() {
-    playerError.classList.add("hidden");
-  }
-
-  function formatBitrate(bps) {
-    if (!bps) return "-";
-    if (bps >= 1000000) return (bps / 1000000).toFixed(2) + " Mbps";
-    return Math.round(bps / 1000) + " kbps";
+  function fmtBitrate(bps) {
+    if (!bps) return "—";
+    return bps >= 1e6 ? (bps / 1e6).toFixed(1) + " Mbps" : Math.round(bps / 1e3) + " kbps";
   }
 
   function initPlayer() {
-    hidePlayerError();
+    hideError();
 
-    // Strategy 1: hls.js (Chrome, Firefox, Edge, Android Chrome, etc.)
+    // HLS.js path (Chrome, Firefox, Edge, Android)
     if (window.Hls && Hls.isSupported()) {
-      metricEngine.textContent = "Engine: HLS.js";
+      metricEng.textContent = "HLS.js";
 
-      if (hlsInstance) {
-        hlsInstance.destroy();
-      }
+      if (hls) hls.destroy();
+      hls = new Hls({ debug: false, enableWorker: true, lowLatencyMode: false });
+      hls.loadSource(hlsUrl);
+      hls.attachMedia(video);
 
-      hlsInstance = new Hls({
-        debug: false,
-        enableWorker: true,
-        lowLatencyMode: false,
-      });
-
-      hlsInstance.loadSource(playlistUrl);
-      hlsInstance.attachMedia(video);
-
-      hlsInstance.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
-        qualitySelect.innerHTML = '<option value="-1">Auto (ABR)</option>';
-        data.levels.forEach((lvl, idx) => {
+      hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+        qualitySelect.innerHTML = '<option value="-1">Auto</option>';
+        data.levels.forEach((lvl, i) => {
           const opt = document.createElement("option");
-          opt.value = idx;
-          const label = lvl.height ? `${lvl.height}p (${formatBitrate(lvl.bitrate)})` : `Level ${idx}`;
-          opt.textContent = label;
+          opt.value = i;
+          opt.textContent = lvl.height
+            ? lvl.height + "p (" + fmtBitrate(lvl.bitrate) + ")"
+            : "Level " + i;
           qualitySelect.appendChild(opt);
         });
         qualitySelect.disabled = false;
       });
 
-      hlsInstance.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
-        const levelIdx = data.level;
-        const level = hlsInstance.levels[levelIdx];
-        if (level) {
-          metricResolution.textContent = `Res: ${level.width}x${level.height}`;
-          metricBitrate.textContent = `Bitrate: ${formatBitrate(level.bitrate)}`;
+      hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+        const lvl = hls.levels[data.level];
+        if (lvl) {
+          metricRes.textContent = lvl.width + "×" + lvl.height;
+          metricBr.textContent = fmtBitrate(lvl.bitrate);
         }
       });
 
-      hlsInstance.on(Hls.Events.ERROR, (event, data) => {
-        if (data.fatal) {
-          switch (data.type) {
-            case Hls.ErrorTypes.NETWORK_ERROR:
-              console.error("Fatal network error in HLS stream:", data);
-              showPlayerError("Network error while loading video stream segments.");
-              break;
-            case Hls.ErrorTypes.MEDIA_ERROR:
-              console.error("Fatal media decoding error in stream:", data);
-              hlsInstance.recoverMediaError();
-              break;
-            default:
-              console.error("Unrecoverable HLS error:", data);
-              showPlayerError("Unrecoverable playback error occurred.");
-              hlsInstance.destroy();
-              break;
-          }
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (!data.fatal) return;
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          hls.recoverMediaError();
+        } else {
+          showError(
+            data.type === Hls.ErrorTypes.NETWORK_ERROR
+              ? "Network error loading stream segments."
+              : "Playback error occurred."
+          );
         }
       });
 
       qualitySelect.addEventListener("change", () => {
-        const chosen = parseInt(qualitySelect.value, 10);
-        hlsInstance.currentLevel = chosen;
-        if (chosen === -1) {
-          metricBitrate.textContent = "Bitrate: Auto (ABR)";
-        }
+        const v = parseInt(qualitySelect.value, 10);
+        hls.currentLevel = v;
       });
     }
-    // Strategy 2: Native Safari / iOS HLS
+    // Native HLS (Safari / iOS)
     else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      metricEngine.textContent = "Engine: Native HLS";
-      video.src = playlistUrl;
-      qualitySelect.innerHTML = '<option value="-1">Auto (System Controlled)</option>';
+      metricEng.textContent = "Native";
+      video.src = hlsUrl;
+      qualitySelect.innerHTML = '<option value="-1">Auto</option>';
       qualitySelect.disabled = true;
 
       video.addEventListener("loadedmetadata", () => {
-        if (video.videoWidth && video.videoHeight) {
-          metricResolution.textContent = `Res: ${video.videoWidth}x${video.videoHeight}`;
-        }
+        if (video.videoWidth) metricRes.textContent = video.videoWidth + "×" + video.videoHeight;
       });
-
-      video.addEventListener("error", () => {
-        showPlayerError("Native browser video engine failed to play stream.");
-      });
+      video.addEventListener("error", () => showError("Native HLS playback failed."));
     } else {
-      metricEngine.textContent = "Engine: Unsupported";
-      showPlayerError("Your browser does not support HLS streaming playback.");
+      metricEng.textContent = "—";
+      showError("Your browser does not support HLS playback.");
     }
   }
 
-  // Load detailed renditions from backend API for telemetry card
-  async function loadVideoDetails() {
+  async function loadRenditions() {
     try {
-      const res = await fetch(`/api/videos/${videoId}`);
+      const res = await fetch("/api/videos/" + videoId);
       if (!res.ok) return;
       const data = await res.json();
-      if (data.renditions && data.renditions.length > 0) {
+      if (data.renditions && data.renditions.length) {
         renditionsList.innerHTML = "";
         data.renditions.forEach((r) => {
           const chip = document.createElement("div");
           chip.className = "rendition-chip";
-          chip.innerHTML = `
-            <strong>${r.name}</strong> &bull; ${r.width}x${r.height} &bull; ${formatBitrate(r.bitrate)}
-            <br><small style="color:var(--text-muted)">${r.segment_count} segments (${(r.size_bytes / (1024 * 1024)).toFixed(2)} MB)</small>
-          `;
+          chip.innerHTML =
+            "<strong>" + r.name + "</strong> &middot; " + r.width + "×" + r.height +
+            " &middot; " + fmtBitrate(r.bitrate) +
+            '<div class="chip-meta">' + r.segment_count + " segments &middot; " +
+            (r.size_bytes / 1048576).toFixed(2) + " MB</div>";
           renditionsList.appendChild(chip);
         });
       } else {
-        renditionsList.innerHTML = '<span style="color:var(--text-muted)">No renditions recorded yet.</span>';
+        renditionsList.innerHTML = '<span style="color:var(--text-4);font-size:13px">No renditions available.</span>';
       }
-    } catch (e) {
-      renditionsList.innerHTML = '<span style="color:var(--text-muted)">Renditions unavailable.</span>';
+    } catch (_) {
+      renditionsList.innerHTML = '<span style="color:var(--text-4);font-size:13px">Could not load renditions.</span>';
     }
   }
 
-  btnRetry.addEventListener("click", () => {
-    initPlayer();
-  });
-
+  btnRetry.addEventListener("click", initPlayer);
   initPlayer();
-  loadVideoDetails();
+  loadRenditions();
 });
